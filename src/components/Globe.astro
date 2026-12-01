@@ -5,7 +5,7 @@ import '../styles/globe.css';
 // One pin per journey with coordinates; thumbnails are small renditions, never the originals.
 const trips=(await publicTrips()).filter(t=>t.data.pin);
 const demo=trips.some(t=>t.data.sample);
-const pins=await Promise.all(trips.map(async t=>({id:t.id,label:t.data.regions[0],lat:t.data.pin!.lat,lng:t.data.pin!.lng,image:(await getImage({src:t.data.cover,width:240,format:'webp'})).src,href:`/journal/${t.id}/`,title:t.data.title})));
+const pins=await Promise.all(trips.map(async t=>({id:t.id,label:t.data.regions[0],country:t.data.country,continent:t.data.continent,lat:t.data.pin!.lat,lng:t.data.pin!.lng,image:(await getImage({src:t.data.cover,width:240,format:'webp'})).src,href:`/journal/${t.id}/`,title:t.data.title})));
 ---
 <section class="globe-hero shell" aria-labelledby="globe-heading">
  <div class="globe-copy"><p class="eyebrow">AN ATLAS OF LITTLE MOMENTS</p><h1 id="globe-heading">세상 어딘가, <br/>우리의 장면.</h1><p class="globe-description">지구를 돌려, 기억이 머문 곳으로.<br/>한 곳을 누르면 더 가까이 다가갑니다.</p><a class="browse-stories" href="#selected-stories">기록 펼쳐 보기 ↓</a></div>

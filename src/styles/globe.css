@@ -2,3 +2,11 @@
 /* The canvas fades in with the intro move instead of popping in. */
 .globe-stage canvas{opacity:0;transition:opacity 900ms var(--ease-out,ease-out)}.globe-explorer[data-ready=true] canvas{opacity:1}
 @media(hover:hover){.globe-photo-pin{transition:width 180ms,transform 300ms var(--ease-out,ease-out)}.globe-photo-pin:hover{transform:translate(-50%,-100%) translateY(-4px)}}
+
+/* Prototype: clusters and callouts. */
+.globe-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.globe-leaders path{fill:none;stroke:var(--color-olive);stroke-width:1;opacity:.85;stroke-dasharray:2 2}
+.globe-cluster-count{display:none;position:absolute;top:-9px;right:-9px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--color-olive);color:#fff;font:600 10px/19px var(--font-sans,system-ui);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--color-paper)}
+.globe-cluster-name{display:none;font-size:8.5px;letter-spacing:-.02em;margin-inline:-4px;line-height:1;padding:5px 0 1px;text-align:center;color:var(--color-ink);white-space:nowrap}
+.globe-photo-pin.is-cluster .globe-cluster-count,.globe-photo-pin.is-cluster .globe-cluster-name{display:block}
+.globe-photo-pin.is-cluster{box-shadow:3px 3px 0 -1px var(--color-paper),3px 3px 0 0 #d9d4c7,6px 6px 0 -1px var(--color-paper),6px 6px 0 0 #d9d4c7,0 3px 12px #24231f26}
+.globe-photo-pin.is-cluster:hover span{display:none}

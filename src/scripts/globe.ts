@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-type Pin={id:string;label:string;lat:number;lng:number;image:string;href:string;title:string};
+type Pin={id:string;label:string;country:string;continent:string;lat:number;lng:number;image:string;href:string;title:string};
 type Land={features:{geometry:{type:string;coordinates:number[][][]|number[][][][]}}[]};
 
 const position=(lat:number,lng:number,r=1)=>new THREE.Vector3(r*Math.cos(lat*Math.PI/180)*Math.cos(lng*Math.PI/180),r*Math.sin(lat*Math.PI/180),-r*Math.cos(lat*Math.PI/180)*Math.sin(lng*Math.PI/180));
@@ -58,13 +58,20 @@ export async function initGlobe(root:HTMLElement){
  const arcStart=performance.now()+(reduced?0:1400);
 
  const markerRoot=root.querySelector<HTMLElement>('.globe-markers')!;
- const markers=pins.map(pin=>{const button=document.createElement('button');button.className='globe-photo-pin';button.setAttribute('aria-label',`${pin.label} 사진 위치 확대`);const img=document.createElement('img');img.src=pin.image;img.alt='';button.append(img);const label=document.createElement('span');label.textContent=pin.label;button.append(label);markerRoot.append(button);return{pin,button,local:position(pin.lat,pin.lng,1.025)};});
+ const calloutMemo=new Map<HTMLButtonElement,string>();const smooth=new Map<HTMLButtonElement,{x:number;y:number}>();
+ const leaderSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');leaderSvg.classList.add('globe-leaders');leaderSvg.setAttribute('aria-hidden','true');const leaderPath=document.createElementNS('http://www.w3.org/2000/svg','path');leaderSvg.append(leaderPath);markerRoot.append(leaderSvg);
+ const markers=pins.map(pin=>{const button=document.createElement('button');button.className='globe-photo-pin';button.setAttribute('aria-label',`${pin.label} 사진 위치 확대`);const img=document.createElement('img');img.src=pin.image;img.alt='';button.append(img);const label=document.createElement('span');label.textContent=pin.label;button.append(label);const count=document.createElement('em');count.className='globe-cluster-count';button.append(count);const caption=document.createElement('small');caption.className='globe-cluster-name';button.append(caption);markerRoot.append(button);return{pin,button,local:position(pin.lat,pin.lng,1.025)};});
  let active='';let idleTimer=0;let dragging=false;let downX=0;let downY=0;let manipulating=false;
  const pause=()=>{controls.autoRotate=false;clearTimeout(idleTimer);};
  const resumeLater=()=>{clearTimeout(idleTimer);if(reduced)return;idleTimer=window.setTimeout(()=>{if(!active)controls.autoRotate=true;},5000);};
  function focus(point:THREE.Vector3,pin?:Pin){pause();target=point.clone().normalize().multiplyScalar(2.35);targetDistance=2.35;active=pin?.id||'';status.textContent=pin?`${pin.label} · 사진을 다시 누르면 여행기가 열립니다.`:'선택한 지역을 확대했습니다. 드래그하면 주변을 둘러볼 수 있습니다.';markers.forEach(m=>m.button.classList.toggle('is-active',m.pin.id===active));}
  function selectPin(pin:Pin){if(active===pin.id){location.href=pin.href;return;}focus(position(pin.lat,pin.lng),pin);}
- markers.forEach(m=>m.button.addEventListener('click',()=>selectPin(m.pin)));
+ // Prototype: a card standing for several stories zooms in until they separate, instead of opening one story.
+ type Cluster={members:typeof markers;name:string};const clusterOf=new Map<HTMLButtonElement,Cluster>();
+ const regionName=(()=>{try{return new Intl.DisplayNames(['ko'],{type:'region'});}catch{return null;}})();
+ const nameFor=(ms:typeof markers)=>{const cs=[...new Set(ms.map(m=>m.pin.country))];if(cs.length===1)return regionName?.of(cs[0])||cs[0];return `${ms[0].pin.label} 외 ${ms.length-1}`;};
+ function openCluster(c:Cluster){pause();const sum=new THREE.Vector3();c.members.forEach(m=>sum.add(position(m.pin.lat,m.pin.lng)));const d=THREE.MathUtils.clamp(camera.position.length()*.6,1.55,5.2);target=sum.normalize().multiplyScalar(d);targetDistance=d;active='';markers.forEach(m=>m.button.classList.remove('is-active'));status.textContent=`${c.name} · 이야기 ${c.members.length}편. 가까이 갈수록 하나씩 나뉩니다.`;resumeLater();}
+ markers.forEach(m=>m.button.addEventListener('click',()=>{const c=clusterOf.get(m.button);if(c&&c.members.length>1)openCluster(c);else selectPin(m.pin);}));
  document.querySelectorAll<HTMLButtonElement>('[data-globe-pin]').forEach(b=>b.addEventListener('click',()=>{const pin=pins.find(p=>p.id===b.dataset.globePin);if(pin)focus(position(pin.lat,pin.lng),pin);}));
  function reset(){target=initial.clone();targetDistance=initial.length();active='';status.textContent='지구본에서 마음이 가는 곳을 골라 보세요.';markers.forEach(m=>m.button.classList.remove('is-active'));resumeLater();}
  root.querySelector('[data-globe-reset]')!.addEventListener('click',reset);
@@ -100,23 +107,38 @@ export async function initGlobe(root:HTMLElement){
   {const near=THREE.MathUtils.clamp((camera.position.length()-1)/(initial.length()-1),.1,1);controls.rotateSpeed=.55*near;controls.autoRotateSpeed=.45*near;}
   controls.update();renderer.render(scene,camera);direction.copy(camera.position).normalize();
   const screenMarkers=markers.map(m=>{worldPos.copy(m.local).applyMatrix4(world.matrixWorld);const front=worldPos.clone().normalize().dot(direction)>1/camera.position.length();projected.copy(worldPos).project(camera);return{...m,x:(projected.x*.5+.5)*stage.clientWidth,y:(-projected.y*.5+.5)*stage.clientHeight,visible:front&&Math.abs(projected.x)<.96&&Math.abs(projected.y)<.93};});
-  // Photo cards that sit almost on top of each other are nudged apart, sideways or upward, by the least
-  // distance that keeps each one visible. Each push follows the direction from one pin to the other, so cards keep the pins'
-  // arrangement and stay as close to their places as the space allows.
-  // Cards may overlap by up to about 40% so the map stays readable as stories pile up; no card strays
-  // more than about half a card from its pin.
-  const shown=screenMarkers.filter(m=>m.visible);const cw=shown[0]?.button.offsetWidth||60,ch=shown[0]?.button.offsetHeight||48;const w=cw*.6,h=ch*.6,reach=cw*.55;
-  const pos=shown.map(m=>({x:m.x,y:m.y}));
-  for(let it=0;it<24;it++){let moved=false;
-   for(let a=0;a<shown.length;a++)for(let b=a+1;b<shown.length;b++){
-    const ox=w-Math.abs(pos[a].x-pos[b].x),oy=h-Math.abs(pos[a].y-pos[b].y);if(ox<=0||oy<=0)continue;moved=true;
-    const px=shown[b].x-shown[a].x,py=shown[b].y-shown[a].y;
-    if(ox/w<=oy/h||Math.abs(px)/w>=Math.abs(py)/h){const s=(px||b-a)>0?1:-1;pos[a].x-=s*ox/2;pos[b].x+=s*ox/2;}
-    else{const s=(py||b-a)>0?1:-1;pos[a].y-=s*oy/2;pos[b].y+=s*oy/2;}}
-   if(!moved)break;}
-  pos.forEach((p,k)=>{const dx=p.x-shown[k].x,dy=p.y-shown[k].y,d=Math.hypot(dx,dy);if(d>reach){p.x=shown[k].x+dx*reach/d;p.y=shown[k].y+dy*reach/d;}});
-  const placed=new Map(shown.map((m,k)=>[m,pos[k]]));
-  screenMarkers.forEach(m=>{m.button.hidden=!m.visible;if(!m.visible)return;const p=placed.get(m)!;const dx=Math.round(p.x-m.x),dy=Math.round(p.y-m.y);m.button.style.setProperty('--pin-offset',`${dx}px`);m.button.style.setProperty('--pin-offset-y',`${dy}px`);m.button.style.left=`${p.x}px`;m.button.style.top=`${p.y}px`;});
+  // Prototype (1) clustering: pins closer on screen than about half a card become one card with a count. The
+  // grouping is redone every frame from screen distance, so zooming in splits a cluster into its stories.
+  // Prototype (2) callouts: each card looks for a nearby spot with no other pins under it, so cards from crowded
+  // regions drift into the empty ocean or land next to them, tied back to their pin with a thin line.
+  const shown=screenMarkers.filter(m=>m.visible);const cw=shown[0]?.button.offsetWidth||60,ch=(shown[0]?.button.querySelector('img') as HTMLElement|null)?.offsetHeight||40;
+  const R=cw*.62;const groups:(typeof shown)[]=[];
+  for(const m of shown){const g=groups.find(g=>Math.hypot(g[0].x-m.x,g[0].y-m.y)<(g[0].pin.country===m.pin.country?R*2.4:R));if(g)g.push(m);else groups.push([m]);}
+  clusterOf.clear();const W=stage.clientWidth,H=stage.clientHeight,cardH=ch+10;
+  const cards=groups.map(g=>{const x=g.reduce((s,m)=>s+m.x,0)/g.length,y=g.reduce((s,m)=>s+m.y,0)/g.length;return{g,lead:g[0],x,y};}).sort((a,b)=>b.g.length-a.g.length);
+  const placedRects:{l:number;t:number;r:number;b:number}[]=[];const dots=shown.map(m=>({x:m.x,y:m.y}));
+  const overlap=(a:{l:number;t:number;r:number;b:number},b:{l:number;t:number;r:number;b:number})=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+  for(const c of cards){const prev=calloutMemo.get(c.lead.button);let best={x:c.x,y:c.y,cost:Infinity,key:''};
+   for(const r of [0,58,92,130])for(let k=0;k<(r?12:1);k++){const ang=k/12*Math.PI*2-Math.PI/2;const x=c.x+Math.cos(ang)*r,y=c.y+Math.sin(ang)*r*.85;
+    const rect={l:x-cw/2-4,r:x+cw/2+4,t:y-cardH-14,b:y-6};let cost=r*.9;
+    if(rect.l<4||rect.r>W-4||rect.t<4||rect.b>H-4)cost+=5000;
+    for(const q of placedRects)cost+=overlap(rect,q)*3;
+    for(const d of dots)if(d.x>rect.l&&d.x<rect.r&&d.y>rect.t-8&&d.y<rect.b+14)cost+=r?260:0;
+    const key=r+':'+k;if(prev===key)cost-=45;
+    if(cost<best.cost)best={x,y,cost,key};}
+   calloutMemo.set(c.lead.button,best.key);placedRects.push({l:best.x-cw/2-4,r:best.x+cw/2+4,t:best.y-cardH-14,b:best.y-6});
+   const s=smooth.get(c.lead.button)||{x:best.x,y:best.y};s.x+=(best.x-s.x)*(reduced?1:.2);s.y+=(best.y-s.y)*(reduced?1:.2);smooth.set(c.lead.button,s);
+   const cluster={members:c.g,name:nameFor(c.g)};c.g.forEach(m=>clusterOf.set(m.button,cluster));
+   const b=c.lead.button;b.hidden=false;b.classList.toggle('is-cluster',c.g.length>1);
+   (b.querySelector('.globe-cluster-count') as HTMLElement).textContent=c.g.length>1?String(c.g.length):'';
+   (b.querySelector('.globe-cluster-name') as HTMLElement).textContent=c.g.length>1?cluster.name:'';
+   b.style.setProperty('--pin-offset',`${Math.round(s.x-c.x)}px`);b.style.setProperty('--pin-offset-y',`${Math.round(s.y-c.y)}px`);b.style.left=`${s.x}px`;b.style.top=`${s.y}px`;
+   c.g.slice(1).forEach(m=>{m.button.hidden=true;});
+   c.lead.button.dataset.leaderX=String(c.x);c.lead.button.dataset.leaderY=String(c.y);}
+  screenMarkers.forEach(m=>{if(!m.visible)m.button.hidden=true;});
+  // Leader lines from each pin (or cluster centre) to its card when the card has moved away.
+  let path='';for(const c of cards){const s=smooth.get(c.lead.button)!;if(Math.hypot(s.x-c.x,s.y-c.y)>10)path+=`M${c.x.toFixed(1)} ${c.y.toFixed(1)}L${s.x.toFixed(1)} ${(s.y-2).toFixed(1)}`;}
+  leaderPath.setAttribute('d',path);leaderSvg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  });
  const cleanup=()=>{renderer.setAnimationLoop(null);clearTimeout(idleTimer);resize.disconnect();observer.disconnect();controls.dispose();texture.dispose();renderer.dispose();scene.traverse(object=>{if(object instanceof THREE.Mesh||object instanceof THREE.Line){object.geometry.dispose();const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(m=>m.dispose());}});};window.addEventListener('pagehide',cleanup,{once:true});
 }
