@@ -103,9 +103,9 @@ export async function initGlobe(root:HTMLElement){
   // Photo cards that sit almost on top of each other are nudged apart, sideways or upward, by the least
   // distance that keeps each one visible. Each push follows the direction from one pin to the other, so cards keep the pins'
   // arrangement and stay as close to their places as the space allows.
-  // Cards may overlap by up to about 40% so the map stays readable as stories pile up; no card strays
-  // more than about half a card from its pin.
-  const shown=screenMarkers.filter(m=>m.visible);const cw=shown[0]?.button.offsetWidth||60,ch=shown[0]?.button.offsetHeight||48;const w=cw*.6,h=ch*.6,reach=cw*.55;
+  // Cards may overlap by up to about 28% so the map stays readable as stories pile up; no card strays
+  // more than about 0.7 of a card's width from its pin.
+  const shown=screenMarkers.filter(m=>m.visible);const cw=shown[0]?.button.offsetWidth||60,ch=shown[0]?.button.offsetHeight||48;const w=cw*.72,h=ch*.72,reach=cw*.7;
   const pos=shown.map(m=>({x:m.x,y:m.y}));
   for(let it=0;it<24;it++){let moved=false;
    for(let a=0;a<shown.length;a++)for(let b=a+1;b<shown.length;b++){
