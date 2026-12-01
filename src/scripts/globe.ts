@@ -58,6 +58,8 @@ export async function initGlobe(root:HTMLElement){
  const arcStart=performance.now()+(reduced?0:1400);
 
  const markerRoot=root.querySelector<HTMLElement>('.globe-markers')!;
+ // Prototype switch: ?gap=1 or ?gap=2 keeps cards a little further apart than today (0), for comparison.
+ const spacing=[{overlap:.6,reach:.55},{overlap:.72,reach:.7},{overlap:.84,reach:.85}];const gapLevel=Math.min(2,Math.max(0,Number(new URLSearchParams(location.search).get('gap'))||0));
  const markers=pins.map(pin=>{const button=document.createElement('button');button.className='globe-photo-pin';button.setAttribute('aria-label',`${pin.label} 사진 위치 확대`);const img=document.createElement('img');img.src=pin.image;img.alt='';button.append(img);const label=document.createElement('span');label.textContent=pin.label;button.append(label);markerRoot.append(button);return{pin,button,local:position(pin.lat,pin.lng,1.025)};});
  let active='';let idleTimer=0;let dragging=false;let downX=0;let downY=0;let manipulating=false;
  const pause=()=>{controls.autoRotate=false;clearTimeout(idleTimer);};
@@ -105,7 +107,7 @@ export async function initGlobe(root:HTMLElement){
   // arrangement and stay as close to their places as the space allows.
   // Cards may overlap by up to about 40% so the map stays readable as stories pile up; no card strays
   // more than about half a card from its pin.
-  const shown=screenMarkers.filter(m=>m.visible);const cw=shown[0]?.button.offsetWidth||60,ch=shown[0]?.button.offsetHeight||48;const w=cw*.6,h=ch*.6,reach=cw*.55;
+  const shown=screenMarkers.filter(m=>m.visible);const cw=shown[0]?.button.offsetWidth||60,ch=shown[0]?.button.offsetHeight||48;const gap=spacing[gapLevel];const w=cw*gap.overlap,h=ch*gap.overlap,reach=cw*gap.reach;
   const pos=shown.map(m=>({x:m.x,y:m.y}));
   for(let it=0;it<24;it++){let moved=false;
    for(let a=0;a<shown.length;a++)for(let b=a+1;b<shown.length;b++){
