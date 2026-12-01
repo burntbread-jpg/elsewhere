@@ -58,6 +58,8 @@ export async function initGlobe(root:HTMLElement){
  const arcStart=performance.now()+(reduced?0:1400);
 
  const markerRoot=root.querySelector<HTMLElement>('.globe-markers')!;
+ // Prototype switch: ?globe=callout turns clustering off and keeps only the callouts, for comparison.
+ const calloutOnly=new URLSearchParams(location.search).get('globe')==='callout';
  const calloutMemo=new Map<HTMLButtonElement,string>();const smooth=new Map<HTMLButtonElement,{x:number;y:number}>();
  const leaderSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');leaderSvg.classList.add('globe-leaders');leaderSvg.setAttribute('aria-hidden','true');const leaderPath=document.createElementNS('http://www.w3.org/2000/svg','path');leaderSvg.append(leaderPath);markerRoot.append(leaderSvg);
  const markers=pins.map(pin=>{const button=document.createElement('button');button.className='globe-photo-pin';button.setAttribute('aria-label',`${pin.label} 사진 위치 확대`);const img=document.createElement('img');img.src=pin.image;img.alt='';button.append(img);const label=document.createElement('span');label.textContent=pin.label;button.append(label);const count=document.createElement('em');count.className='globe-cluster-count';button.append(count);const caption=document.createElement('small');caption.className='globe-cluster-name';button.append(caption);markerRoot.append(button);return{pin,button,local:position(pin.lat,pin.lng,1.025)};});
@@ -112,7 +114,7 @@ export async function initGlobe(root:HTMLElement){
   // Prototype (2) callouts: each card looks for a nearby spot with no other pins under it, so cards from crowded
   // regions drift into the empty ocean or land next to them, tied back to their pin with a thin line.
   const shown=screenMarkers.filter(m=>m.visible);const cw=shown[0]?.button.offsetWidth||60,ch=(shown[0]?.button.querySelector('img') as HTMLElement|null)?.offsetHeight||40;
-  const R=cw*.62;const groups:(typeof shown)[]=[];
+  const R=calloutOnly?0:cw*.62;const groups:(typeof shown)[]=[];
   for(const m of shown){const g=groups.find(g=>Math.hypot(g[0].x-m.x,g[0].y-m.y)<(g[0].pin.country===m.pin.country?R*2.4:R));if(g)g.push(m);else groups.push([m]);}
   clusterOf.clear();const W=stage.clientWidth,H=stage.clientHeight,cardH=ch+10;
   const cards=groups.map(g=>{const x=g.reduce((s,m)=>s+m.x,0)/g.length,y=g.reduce((s,m)=>s+m.y,0)/g.length;return{g,lead:g[0],x,y};}).sort((a,b)=>b.g.length-a.g.length);
