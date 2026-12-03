@@ -65,7 +65,8 @@ export async function initGlobe(root:HTMLElement){
  function focus(point:THREE.Vector3,pin?:Pin){pause();target=point.clone().normalize().multiplyScalar(2.35);targetDistance=2.35;active=pin?.id||'';status.textContent=pin?`${pin.label} · 사진을 다시 누르면 여행기가 열립니다.`:'선택한 지역을 확대했습니다. 드래그하면 주변을 둘러볼 수 있습니다.';markers.forEach(m=>m.button.classList.toggle('is-active',m.pin.id===active));}
  function selectPin(pin:Pin){if(active===pin.id){location.href=pin.href;return;}focus(position(pin.lat,pin.lng),pin);}
  markers.forEach(m=>m.button.addEventListener('click',()=>selectPin(m.pin)));
- document.querySelectorAll<HTMLButtonElement>('[data-globe-pin]').forEach(b=>b.addEventListener('click',()=>{const pin=pins.find(p=>p.id===b.dataset.globePin);if(pin)focus(position(pin.lat,pin.lng),pin);}));
+ // Place links open the story; with a mouse or keyboard, pointing at one first turns the globe to it.
+ document.querySelectorAll<HTMLAnchorElement>('[data-globe-pin]').forEach(b=>{const show=()=>{const pin=pins.find(p=>p.id===b.dataset.globePin);if(pin&&active!==pin.id)focus(position(pin.lat,pin.lng),pin);};if(matchMedia('(hover: hover)').matches)b.addEventListener('mouseenter',show);b.addEventListener('focus',show);});
  function reset(){target=initial.clone();targetDistance=initial.length();active='';status.textContent='지구본에서 마음이 가는 곳을 골라 보세요.';markers.forEach(m=>m.button.classList.remove('is-active'));resumeLater();}
  root.querySelector('[data-globe-reset]')!.addEventListener('click',reset);
  root.querySelectorAll<HTMLButtonElement>('[data-globe-zoom]').forEach(b=>b.addEventListener('click',()=>{pause();target=undefined;targetDistance=THREE.MathUtils.clamp(camera.position.length()*(b.dataset.globeZoom==='in'?.78:1.28),1.55,5.2);resumeLater();}));
