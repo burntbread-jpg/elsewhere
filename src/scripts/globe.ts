@@ -14,7 +14,7 @@ export async function initGlobe(root:HTMLElement){
  const pins:Pin[]=JSON.parse(root.dataset.pins||'[]');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(35,1,.1,100);const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);stage.prepend(renderer.domElement);renderer.domElement.setAttribute('aria-hidden','true');
  const controls=new OrbitControls(camera,renderer.domElement);Object.assign(controls,{enablePan:false,enableDamping:true,dampingFactor:.07,minDistance:1.55,maxDistance:5.2,enableZoom:false,rotateSpeed:.55,minPolarAngle:.12,maxPolarAngle:Math.PI-.12,autoRotate:!reduced,autoRotateSpeed:.45});controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;
- const initial=position(24,95,3.65);
+ const initial=position(24,95,3.3);
  // Intro: start far and a third of a turn away, then settle on the home view.
  camera.position.copy(reduced?initial:position(8,-10,7.5));controls.update();
  let target:THREE.Vector3|undefined=reduced?undefined:initial.clone();let targetDistance=initial.length();

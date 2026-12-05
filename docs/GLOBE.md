@@ -14,3 +14,5 @@
 지도 데이터: Natural Earth 1:110m land (public domain), `public/maps/land.geojson`. 처음에는 이 가벼운 지도로 그린 뒤, 1:50m land(`public/maps/land-50m.geojson`, 좌표를 소수 둘째 자리로 줄이고 속성을 뺀 것, 약 1MB·gzip 약 270KB)를 받아 다시 그립니다. 원본 https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_land.geojson . 지도 이미지는 휴대폰 4096×2048, 마우스를 쓰는 큰 화면은 8192×4096(그래픽 카드가 허용할 때)입니다. iOS Safari는 캔버스 한 장을 약 1,670만 화소로 제한하므로 휴대폰에서 8192는 쓰지 않습니다. 출처 https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson . 이 지도는 여행 탐색용 개략도이며 상세 행정경계/측량용이 아닙니다.
 
 지구본 스크립트는 홈에서만 로딩됩니다. 초기 Three.js 번들은 gzip 약 139KB로 기존 정적 홈보다 무거우며, 실제 기기의 성능 지표는 추가 측정이 필요합니다.
+
+첫 화면 카메라 거리: 3.3(지구 반지름 1 기준, 2026-12 사용자 요청으로 3.65에서 약 10% 확대). 사진 카드가 늘어 첫 화면이 빽빽해져서, 지구본 전체 윤곽이 보이는 범위 안에서 가장 많이 확대한 값으로 골랐다(3.0 이하는 지구본 가장자리가 잘림).
