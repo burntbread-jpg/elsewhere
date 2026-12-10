@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "check": "astro check",
-    "build": "node tools/checks/publication.mjs && astro build",
+    "build": "node tools/checks/publication.mjs && astro build && node tools/checks/prune-originals.mjs",
     "preview": "astro preview --host 127.0.0.1"
   },
   "dependencies": {

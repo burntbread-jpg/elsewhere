@@ -9,7 +9,7 @@
 | 공개 사이트 | https://elsewhere-travel-archive.vercel.app/ |
 | 저장소 | https://github.com/burntbread-jpg/elsewhere (기본 브랜치 `main`) |
 | 배포 | Vercel `elsewhere-travel-archive` 프로젝트. `main`에 push하면 자동 배포, 다른 브랜치는 `https://elsewhere-travel-archive-git-<브랜치>-burntbread.vercel.app/` 프리뷰. 배포 결과는 `gh api repos/burntbread-jpg/elsewhere/commits/<SHA>/statuses`로 확인 |
-| 검증 | GitHub Actions가 타입 검사와 빌드를 돌립니다. `pnpm build`는 먼저 `tools/checks/publication.mjs`(EXIF/XMP, 비공개 원고, 비밀키 패턴 차단)를 실행합니다 |
+| 검증 | GitHub Actions가 타입 검사와 빌드를 돌립니다. `pnpm build`는 먼저 `tools/checks/publication.mjs`(EXIF/XMP, 비공개 원고, 비밀키 패턴 차단)를 실행하고, 빌드 뒤 `tools/checks/prune-originals.mjs`가 어떤 페이지도 참조하지 않는 8K 원본 JPG를 `dist/_astro`에서 지웁니다(배포 용량 2.1 GB → 1.1 GB, 2026-12-10). 홈·저널 카드 사진은 webp 품질 72(`StoryCard.astro`), 본문 사진은 기본값, 크게 보기는 4K 품질 85 |
 | 최초 명세 | 루트의 `ELSEWHERE_Travel_Archive_Master_Spec_v1.0.md` |
 | 스택 | Astro 5 + MDX + Tailwind 4 + TypeScript, Node 24, pnpm 11. 정적 출력(`dist/`) |
 
